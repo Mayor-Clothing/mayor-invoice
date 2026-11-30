@@ -975,9 +975,13 @@ async function showOrder(idx, urlMode = 'push') {
     const addrToHTML = (label, addr) => addr && addr.trim()
       ? `<div class="detail-row" style="align-items:flex-start; gap:24px;"><span class="detail-key" style="flex-shrink:0;">${label}</span><span class="detail-val" style="white-space:pre-line; text-align:right;">${esc(addr.trim())}</span></div>`
       : '';
+    // The customer's email (one or several) goes on its own lines under the billing address (or the
+    // combined address), after the phone number -- same as the PDF (doc-render.js).
+    const emailLines = String(d.customer_email || '').split(/[,;]+/).map((e) => e.trim()).filter(Boolean);
+    const withEmail = (addr) => (addr && addr.trim() ? [addr.trim(), ...emailLines].join('\n') : addr);
     infoEl.innerHTML +=
       (hasShipAddr ? addrToHTML('Shipping Address', d.shipping_address) : '') +
-      addrToHTML(hasShipAddr ? 'Billing Address' : 'Shipping / Billing Address', hasShipAddr ? d.address : (d.address || d.shipping_address));
+      addrToHTML(hasShipAddr ? 'Billing Address' : 'Shipping / Billing Address', withEmail(hasShipAddr ? d.address : (d.address || d.shipping_address)));
 
     // Payment link (renamed from "Payment"/"Pay Invoice" per request). A 50/50
     // deal carries two links; label them the way the PDF does (doc-render.js)

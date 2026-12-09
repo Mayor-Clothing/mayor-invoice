@@ -5,7 +5,8 @@ process.env.GOOGLE_SERVICE_ACCOUNT = process.env.GOOGLE_SERVICE_ACCOUNT || '{}';
 process.env.MO_SHEET_ID = process.env.MO_SHEET_ID || 'test-sheet-id';
 
 const assert = require('assert');
-const { swatchUrlFor, invoiceFileName } = require('./portal');
+const { swatchUrlFor, invoiceFileName, parseSheetRow } = require('./portal');
+const { buildRow } = require('./mo-sheet');
 
 // Real committed swatch file: swatches/Fox Hopyard Country Club I.png
 assert.strictEqual(swatchUrlFor('Fox Hopyard Country Club I'), '/swatches/Fox Hopyard Country Club I');
@@ -39,3 +40,22 @@ const htmlFn = new Function(m[1] + '\nreturn invoiceFileName;')();
 for (const [order, club, want] of NAME_CASES) assert.strictEqual(htmlFn(order, club), want, `portal.html invoiceFileName(${order}, ${club})`);
 
 console.log('portal.test.js: all assertions passed');
+
+// An eight-product sheet row (written by buildRow) reads back as eight line items,
+// with products 7 and 8 carrying their own quantity, price and original price.
+{
+  const v = { deal_id: 'D', order_number: 'Test 8', club: 'Test' };
+  for (let n = 1; n <= 8; n++) {
+    v['p' + n + '_url'] = 'Item ' + n; v['p' + n + '_qty'] = n; v['p' + n + '_price'] = 10 * n;
+    v['p' + n + '_sizes'] = 'M: ' + n; v['orig_price_' + n] = 10 * n + 5; v['p' + n + '_desc'] = 'desc ' + n;
+  }
+  const d = parseSheetRow(buildRow(v));
+  assert.strictEqual(d.line_items.length, 8, 'all eight products are read back');
+  for (const n of [7, 8]) {
+    const it = d.line_items[n - 1];
+    assert.strictEqual(it.product, 'Item ' + n, 'item ' + n + ' name');
+    assert.strictEqual(Number(it.quantity), n, 'item ' + n + ' quantity');
+    assert.strictEqual(Number(it.price), 10 * n, 'item ' + n + ' price');
+    assert.strictEqual(Number(it.orig_price), 10 * n + 5, 'item ' + n + ' original price');
+  }
+}

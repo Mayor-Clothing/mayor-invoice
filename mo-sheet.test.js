@@ -3,9 +3,9 @@
 const assert = require('assert');
 const { COLUMNS, COL, buildRow, INFO_DEAL_COL, matchRowIndex, firstEmptyRow } = require('./mo-sheet');
 
-// 80 columns in HubSpot deal-card order. deal_id at A(0) + order_number at F(5)
+// 96 columns in HubSpot deal-card order. deal_id at A(0) + order_number at F(5)
 // preserved so the upsert keying still works; per-item blocks + totals follow.
-assert.strictEqual(COLUMNS.length, 80, 'layout must be 80 columns');
+assert.strictEqual(COLUMNS.length, 96, 'layout must be 96 columns');
 
 // Spot-pin positions across the new order (bookkeeping front, per-item blocks,
 // totals, legacy product_page + drive_pdf_link trailing).
@@ -20,13 +20,16 @@ const expected = {
   total: 63, payment_terms: 64, payment_link: 65, payment_link_2: 66, product_page: 67, drive_pdf_link: 68,
   commission: 69,
   p6_url: 70, p6_mockup: 71, p6_product_page: 72, p6_desc: 73, p6_sizes: 74, p6_qty: 75, orig_price_6: 76, p6_price: 77,
+  sales_tax: 78, invoice_date: 79,
+  p7_url: 80, p7_mockup: 81, p7_product_page: 82, p7_desc: 83, p7_sizes: 84, p7_qty: 85, orig_price_7: 86, p7_price: 87,
+  p8_url: 88, p8_mockup: 89, p8_product_page: 90, p8_desc: 91, p8_sizes: 92, p8_qty: 93, orig_price_8: 94, p8_price: 95,
 };
 for (const [name, idx] of Object.entries(expected)) assert.strictEqual(COL[name], idx, `COL.${name} must be ${idx}`);
 assert.strictEqual(INFO_DEAL_COL, 7, 'Order Info deal_id column is H(7)');
 
 // buildRow places values by name and blanks the rest.
 const row = buildRow({ deal_id: 'D1', order_number: 'Ord', total: 99, strike_embroidery: '1' });
-assert.strictEqual(row.length, 80);
+assert.strictEqual(row.length, 96);
 assert.strictEqual(row[0], 'D1');
 assert.strictEqual(row[5], 'Ord');
 assert.strictEqual(row[63], 99);

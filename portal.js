@@ -99,10 +99,16 @@ async function readRange(sheets, range) {
     res = await sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range });
   } catch (e) {
     // The detail tabs are widened by the robot the first time it writes the newest
-    // column. Until then a read through CB can be past the tab's edge -- fall back
-    // to the old BZ limit (the newest column simply isn't there yet).
-    if (/:CB$/.test(range) && /grid limits|exceeds|out of range/i.test(String(e && e.message))) {
-      res = await sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: range.replace(/CB$/, 'BZ') });
+    // column. Until then a read through CR can be past the tab's edge -- step down
+    // to CB, then to the old BZ limit (the newest columns simply aren't there yet).
+    const gridErr = /grid limits|exceeds|out of range/i.test(String(e && e.message));
+    if (/:CR$/.test(range) && gridErr) {
+      try {
+        res = await sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: range.replace(/CR$/, 'CB') });
+      } catch (e2) {
+        if (!/grid limits|exceeds|out of range/i.test(String(e2 && e2.message))) throw e2;
+        res = await sheets.spreadsheets.values.get({ spreadsheetId: SHEET_ID, range: range.replace(/CR$/, 'BZ') });
+      }
     } else throw e;
   }
   const rows = res.data.values || [];
@@ -247,6 +253,8 @@ function parseSheetRow(row) {
     ['p4_url', 'p4_desc', 'p4_sizes', 'p4_qty', 'p4_price', 'orig_price_4', 'p4_product_page', 'p4_mockup'],
     ['p5_url', 'p5_desc', 'p5_sizes', 'p5_qty', 'p5_price', 'orig_price_5', 'p5_product_page', 'p5_mockup'],
     ['p6_url', 'p6_desc', 'p6_sizes', 'p6_qty', 'p6_price', 'orig_price_6', 'p6_product_page', 'p6_mockup'],
+    ['p7_url', 'p7_desc', 'p7_sizes', 'p7_qty', 'p7_price', 'orig_price_7', 'p7_product_page', 'p7_mockup'],
+    ['p8_url', 'p8_desc', 'p8_sizes', 'p8_qty', 'p8_price', 'orig_price_8', 'p8_product_page', 'p8_mockup'],
   ];
   for (const [u, d, s, q, p, o, pp, mk] of slots) {
     const qty   = parseCurrency(row[COL[q]]);
@@ -322,8 +330,8 @@ async function getOrderDetailData(order_number) {
   const target = normalizeOrderNumber(order_number);
 
   const [invRows, confRows] = await Promise.all([
-    readRange(sheets, 'Invoices!A:CB'),
-    readRange(sheets, 'Order Confirmations!A:CB'),
+    readRange(sheets, 'Invoices!A:CR'),
+    readRange(sheets, 'Order Confirmations!A:CR'),
   ]);
   const invRow = invRows.find(r => r[5] && normalizeOrderNumber(r[5]) === target);
   const confRow = confRows.find(r => r[5] && normalizeOrderNumber(r[5]) === target);
@@ -540,7 +548,7 @@ router.get('/confirmation/:order_number', requireAuth, async (req, res) => {
     // Full range through CB — parseSheetRow reads fields (embroidery, payment_terms,
     // sizes, orig_price, drive_pdf_link, etc.) from columns well past the line
     // items; a narrower range silently dropped them from the PDF.
-    const confRows = await readRange(sheets, 'Order Confirmations!A:CB');
+    const confRows = await readRange(sheets, 'Order Confirmations!A:CR');
     const confRow = confRows.find(r => r[5] && normalizeOrderNumber(r[5]) === normalizeOrderNumber(req.params.order_number));
     if (!confRow) return res.status(404).json({ error: 'Order confirmation not available.' });
 
@@ -587,8 +595,8 @@ router.get('/invoice/:order_number', requireAuth, async (req, res) => {
     // see comment on the Order Confirmations read above
     const target = normalizeOrderNumber(req.params.order_number);
     const findRow = (rows) => rows.find(r => r[5] && normalizeOrderNumber(r[5]) === target);
-    let invRow = findRow(await readRange(sheets, 'Invoices!A:CB'));
-    if (!invRow) invRow = findRow(await readRange(sheets, 'Order Confirmations!A:CB'));
+    let invRow = findRow(await readRange(sheets, 'Invoices!A:CR'));
+    if (!invRow) invRow = findRow(await readRange(sheets, 'Order Confirmations!A:CR'));
     if (!invRow) return res.status(404).json({ error: 'Invoice not available.' });
 
     const invoiceData = parseSheetRow(invRow);
@@ -621,4 +629,4 @@ router.post('/reorder', requireAuth, async (req, res) => {
   }
 });
 
-module.exports = { router, getOrdersFromSheet, swatchUrlFor, invoiceFileName };
+module.exports = { router, getOrdersFromSheet, swatchUrlFor, invoiceFileName, parseSheetRow };

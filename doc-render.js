@@ -27,7 +27,7 @@ function fmtMoney(n) {
 // anywhere in the URL), no redirects, 8s timeout, 5MB cap. Any failure => null
 // (the PDF falls back to the product name).
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const MAX_IMAGES = 6;
+const MAX_IMAGES = 8;
 
 // Address blocks arrive with their parts separated by newlines, but some carry a
 // vertical tab (\v, a HubSpot multiline artefact) and a leading "/" instead — those

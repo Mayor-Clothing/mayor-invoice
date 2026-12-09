@@ -42,6 +42,10 @@ const COLUMNS = [
   // sheet too, because the customer's PDF download is rebuilt from the sheet.
   // Column 80 (CB).
   'invoice_date',
+  // Products #7 and #8 (F/U 2026-12): two more line-item slots, appended at the far
+  // right per the column-position warning above. Columns 81-96 (CC-CR).
+  'p7_url', 'p7_mockup', 'p7_product_page', 'p7_desc', 'p7_sizes', 'p7_qty', 'orig_price_7', 'p7_price',
+  'p8_url', 'p8_mockup', 'p8_product_page', 'p8_desc', 'p8_sizes', 'p8_qty', 'orig_price_8', 'p8_price',
 ];
 
 // name -> 0-based column index (for the reader).

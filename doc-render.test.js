@@ -27,6 +27,9 @@ const base = {
   const six = await renderInvoicePdf({ ...base, line_items: [1, 2, 3, 4, 5, 6].map((n) => item(n)) });
   assert.ok(pages(six) >= 2, 'a six-product invoice flows onto a second page instead of overflowing');
 
+  const eight = await renderInvoicePdf({ ...base, line_items: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => item(n)) });
+  assert.ok(pages(eight) >= 2, 'an eight-product invoice flows onto extra pages instead of overflowing');
+
   // Two different addresses go in one box and stay on one page for a normal order.
   const twoAddr = await renderInvoicePdf({ ...base, shipping_address: 'Other Place\n2 Side St\nCity, GA 30001', line_items: [item(1), item(2)] });
   assert.strictEqual(pages(twoAddr), 1, 'two addresses in one box, normal order stays on one page');
